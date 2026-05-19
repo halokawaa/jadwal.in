@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+  <meta name="theme-color" content="#0f172a">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>AlarmKu</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" onload="this.rel='stylesheet'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap"></noscript>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+    :root{
+      --bg:#0f172a;--surface:#1e293b;--surface2:#334155;
+      --accent:#f59e0b;--text:#f1f5f9;--text2:#94a3b8;
+      --danger:#ef4444;--success:#10b981;--r:16px;
+    }
+    html,body{height:100%;background:var(--bg);color:var(--text);
+      font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;overflow:hidden}
+    #app{height:100dvh;display:flex;flex-direction:column;max-width:480px;margin:0 auto;position:relative}
+
+    /* PIXEL FONT */
+    .pixel{font-family:'Press Start 2P','Press Start 2P','Courier New',monospace}
+
+    /* HEADER */
+    .hdr{padding:20px 20px 0;display:flex;justify-content:space-between;align-items:center;flex-shrink:0}
+    .hdr h1{font-family:'Press Start 2P','Courier New',monospace;font-size:14px;display:flex;align-items:center;gap:10px;line-height:1.4}
+    .hdr h1 span{color:var(--accent)}
+    .btn-plus{width:44px;height:44px;border-radius:4px;background:var(--accent);border:3px solid #d97706;
+      color:#000;font-size:22px;cursor:pointer;display:flex;align-items:center;justify-content:center;
+      font-family:'Press Start 2P','Courier New',monospace;line-height:1;box-shadow:3px 3px 0 #92400e;
+      image-rendering:pixelated}
+    .btn-plus:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #92400e}
+
+    /* NAV */
+    .nav{display:flex;gap:8px;padding:14px 20px 0;flex-shrink:0}
+    .nav-btn{flex:1;padding:10px;border-radius:4px;border:2px solid var(--surface2);
+      background:transparent;color:var(--text2);font-size:9px;cursor:pointer;transition:all .15s;
+      font-family:'Press Start 2P','Courier New',monospace}
+    .nav-btn.active{background:var(--surface2);color:var(--text);border-color:var(--accent);
+      box-shadow:0 3px 0 var(--accent)}
+
+    /* SCROLL CONTENT */
+    .scroll{flex:1;overflow-y:auto;padding:16px 20px 100px;overscroll-behavior:contain}
+    .scroll::-webkit-scrollbar{width:3px}
+    .scroll::-webkit-scrollbar-thumb{background:var(--surface2);border-radius:2px}
+
+    /* BANNERS */
+    .banner{border-radius:12px;padding:12px 16px;margin-bottom:14px;display:flex;align-items:center;gap:12px}
+    .banner-warn{background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.25)}
+    .banner-info{background:rgba(16,185,129,.1);border:1px solid rgba(16,185,129,.25)}
+    .banner p{font-size:13px;color:var(--text2);flex:1;line-height:1.4}
+    .banner-btn{padding:8px 14px;border:none;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
+    .banner-btn-warn{background:var(--accent);color:#000}
+    .banner-btn-info{background:var(--success);color:#fff}
+
+    /* NEXT ALARM */
+    .next-alarm{background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.15);
+      border-radius:12px;padding:12px 16px;margin-bottom:14px;font-size:13px;
+      color:var(--text2);display:flex;align-items:center;gap:8px}
+    .next-alarm strong{color:var(--accent)}
+
+    /* CAT FILTER */
+    .cat-filter{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:14px;scrollbar-width:none}
+    .cat-filter::-webkit-scrollbar{display:none}
+    .cat-chip{padding:6px 14px;border-radius:20px;border:1px solid var(--surface2);
+      background:transparent;color:var(--text2);font-size:12px;cursor:pointer;
+      white-space:nowrap;transition:all .2s}
+    .cat-chip.active{border-color:var(--accent);color:var(--accent);background:rgba(245,158,11,.08)}
+
+    /* ALARM CARD */
+    .alarm-card{background:var(--surface);border-radius:var(--r);padding:16px 16px;
+      margin-bottom:12px;display:flex;align-items:center;gap:14px;transition:opacity .25s}
+    .alarm-card.off{opacity:.45}
+    .alarm-left{flex:1;min-width:0}
+    .alarm-time{font-size:28px;font-weight:400;letter-spacing:-1px;line-height:1;
+      font-family:'Press Start 2P','Courier New',monospace}
+    .alarm-ampm{font-size:15px;color:var(--text2);font-weight:400;letter-spacing:0}
+    .alarm-label{font-size:14px;color:var(--text2);margin-top:3px;overflow:hidden;
+      text-overflow:ellipsis;white-space:nowrap}
+    .alarm-meta{display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap}
+    .alarm-cat-badge{font-size:11px;padding:3px 8px;border-radius:12px;font-weight:500}
+    .day-dots{display:flex;gap:3px}
+    .day-dot{width:20px;height:20px;border-radius:50%;background:var(--surface2);
+      display:flex;align-items:center;justify-content:center;font-size:9px;
+      color:var(--text2);font-weight:700}
+    .day-dot.on{background:var(--accent);color:#000}
+    .alarm-right{display:flex;flex-direction:column;align-items:flex-end;gap:10px;flex-shrink:0}
+    .toggle{width:50px;height:28px;border-radius:14px;background:var(--surface2);
+      border:none;cursor:pointer;position:relative;transition:background .25s;flex-shrink:0}
+    .toggle.on{background:var(--accent)}
+    .toggle::after{content:'';position:absolute;width:22px;height:22px;border-radius:50%;
+      background:#fff;top:3px;left:3px;transition:transform .25s;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+    .toggle.on::after{transform:translateX(22px)}
+    .action-btns{display:flex;gap:6px}
+    .btn-icon{width:32px;height:32px;border-radius:8px;border:none;background:var(--surface2);
+      color:var(--text2);cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center}
+    .btn-icon.del{background:rgba(239,68,68,.12);color:var(--danger)}
+
+    /* REMINDER */
+    .reminder-section{background:var(--bg);border-radius:12px;padding:14px;border:1px solid var(--surface2)}
+    .reminder-opts{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+    .rchip{padding:8px 14px;border-radius:20px;border:1.5px solid var(--surface2);
+      background:transparent;color:var(--text2);font-size:12px;cursor:pointer;transition:all .2s;white-space:nowrap}
+    .rchip.sel{border-color:var(--accent);color:var(--accent);background:rgba(245,158,11,.08)}
+    .reminder-preview{display:flex;align-items:center;gap:10px;padding:12px 14px;
+      background:rgba(245,158,11,.08);border-radius:10px;border:1px solid rgba(245,158,11,.2)}
+    .reminder-preview .rp-time{font-family:'Press Start 2P','Courier New',monospace;font-size:13px;color:var(--accent)}
+    .reminder-preview .rp-label{font-size:12px;color:var(--text2)}
+    .event-time-display{font-family:'Press Start 2P','Courier New',monospace;font-size:32px;
+      text-align:center;padding:16px;background:var(--bg);border:1.5px solid var(--surface2);
+      border-radius:12px;color:var(--text);letter-spacing:2px;width:100%;outline:none}
+    .event-time-display:focus{border-color:var(--accent)}
+    /* EMPTY */
+    .empty{text-align:center;padding:50px 20px;color:var(--text2)}
+    .empty .ico{margin-bottom:20px;display:flex;justify-content:center;image-rendering:pixelated}
+    .empty h3{font-size:12px;color:var(--text);margin-bottom:12px;font-family:'Press Start 2P','Courier New',monospace;line-height:1.6}
+    .empty p{font-size:10px;font-family:'Press Start 2P','Courier New',monospace;line-height:1.8}
+
+    /* SHEET */
+    .overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:100;
+      opacity:0;pointer-events:none;transition:opacity .25s}
+    .overlay.show{opacity:1;pointer-events:all}
+    .sheet{position:fixed;bottom:0;left:50%;transform:translateX(-50%) translateY(100%);
+      width:100%;max-width:480px;background:var(--surface);border-radius:24px 24px 0 0;
+      padding:20px 20px 40px;z-index:101;max-height:92dvh;overflow-y:auto;
+      transition:transform .3s cubic-bezier(.32,.72,0,1)}
+    .sheet.show{transform:translateX(-50%) translateY(0)}
+    .sheet-handle{width:40px;height:4px;background:var(--surface2);border-radius:2px;margin:0 auto 20px}
+    .sheet-title{font-size:18px;font-weight:600;margin-bottom:20px}
+
+    /* FORM */
+    .fg{margin-bottom:18px}
+    .fg label{font-size:11px;color:var(--text2);text-transform:uppercase;
+      letter-spacing:.6px;margin-bottom:8px;display:block;font-weight:500}
+    .inp{width:100%;padding:12px 16px;background:var(--bg);border:1.5px solid var(--surface2);
+      border-radius:12px;color:var(--text);font-size:16px;outline:none;font-family:inherit}
+    .inp:focus{border-color:var(--accent)}
+    .inp-time{font-size:36px;text-align:center;letter-spacing:3px;padding:14px 16px;font-weight:300}
+    .chips{display:flex;flex-wrap:wrap;gap:8px}
+    .chip{padding:8px 16px;border-radius:20px;border:1.5px solid var(--surface2);
+      background:transparent;color:var(--text2);font-size:13px;cursor:pointer;transition:all .2s}
+    .chip.sel{border-color:var(--accent);color:var(--accent);background:rgba(245,158,11,.08)}
+    .day-chips{display:flex;justify-content:space-between;gap:6px}
+    .dchip{flex:1;aspect-ratio:1;border-radius:50%;border:1.5px solid var(--surface2);
+      background:transparent;color:var(--text2);font-size:11px;font-weight:700;
+      cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s}
+    .dchip.sel{border-color:var(--accent);color:#000;background:var(--accent)}
+    .day-presets{display:flex;gap:8px;margin-top:8px}
+    .sound-opt{padding:12px 16px;border-radius:12px;border:1.5px solid var(--surface2);
+      background:transparent;color:var(--text2);font-size:14px;cursor:pointer;
+      display:flex;align-items:center;gap:12px;transition:all .2s;width:100%;text-align:left}
+    .sound-opt.sel{border-color:var(--accent);color:var(--text);background:rgba(245,158,11,.05)}
+    .btn-save{width:100%;padding:16px;background:var(--accent);color:#000;border:none;
+      border-radius:4px;font-size:11px;font-weight:400;cursor:pointer;margin-top:8px;
+      font-family:'Press Start 2P','Courier New',monospace;border:3px solid #d97706;box-shadow:0 4px 0 #92400e}
+    .btn-save:active{transform:translateY(3px);box-shadow:0 1px 0 #92400e}
+
+    /* CAT PAGE */
+    .cat-item{background:var(--surface);border-radius:var(--r);padding:16px;
+      margin-bottom:12px;display:flex;align-items:center;gap:14px}
+    .cat-dot{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;
+      justify-content:center;font-size:22px;flex-shrink:0}
+    .cat-info{flex:1}
+    .cat-name{font-size:16px;font-weight:500}
+    .cat-count{font-size:13px;color:var(--text2);margin-top:2px}
+    .color-swatches{display:flex;flex-wrap:wrap;gap:10px}
+    .swatch{width:38px;height:38px;border-radius:50%;cursor:pointer;
+      border:3px solid transparent;transition:border-color .2s}
+    .swatch.sel{border-color:#fff}
+
+    /* RING OVERLAY */
+    .ring-screen{position:fixed;inset:0;background:var(--bg);z-index:200;
+      display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;
+      max-width:480px;left:50%;transform:translateX(-50%)}
+    .ring-ico{font-size:72px;animation:shake .5s ease-in-out infinite alternate}
+    @keyframes shake{from{transform:rotate(-18deg)}to{transform:rotate(18deg)}}
+    .ring-time{font-size:48px;font-weight:400;letter-spacing:2px;line-height:1;
+      font-family:'Press Start 2P','Courier New',monospace}
+    .ring-ampm{font-size:22px;color:var(--text2)}
+    .ring-label{font-size:22px;color:var(--text2);max-width:300px;text-align:center}
+    .ring-cat{font-size:14px;padding:6px 16px;border-radius:20px;margin-top:4px}
+    .btn-dismiss{padding:18px 40px;background:var(--danger);border:none;border-radius:4px;
+      color:#fff;font-size:11px;font-weight:400;cursor:pointer;margin-top:12px;
+      font-family:'Press Start 2P','Courier New',monospace;border:3px solid #b91c1c;box-shadow:0 4px 0 #7f1d1d}
+    .btn-dismiss:active{transform:translateY(3px);box-shadow:0 1px 0 #7f1d1d}
+    .btn-snooze-ring{padding:16px 32px;background:var(--surface2);border:3px solid var(--surface2);
+      border-radius:4px;color:var(--text);font-size:9px;cursor:pointer;
+      font-family:'Press Start 2P','Courier New',monospace;box-shadow:0 4px 0 #1e293b}
+    .btn-snooze-ring:active{transform:translateY(3px);box-shadow:0 1px 0 #1e293b}
+  </style>
+</head>
+<body>
+<div id="app"></div>
+<div class="overlay" id="overlay" onclick="closeSheet()"></div>
+<div class="sheet" id="sheet"></div>
+
+<script>
+// ─── DEFAULTS ────────────────────────────────────────────────
+const DEF_CATS = [
+  {id:'ibadah',  name:'Ibadah',   color:'#10b981', icon:'🕌'},
+  {id:'kerja',   name:'Kerja',    color:'#3b82f6', icon:'💼'},
+  {id:'olahraga',name:'Olahraga', color:'#f59e0b', icon:'🏃'},
+  {id:'makan',   name:'Makan',    color:'#ef4444', icon:'🍽️'},
+  {id:'lainnya', name:'Lainnya',  color:'#8b5cf6', icon:'📌'},
+];
+const DAYS = ['Min','Sen','Sel','Rab','Kam','Jum','Sab'];
+const CAT_ICONS = ['🕌','💼','🏃','🍽️','📌','📚','💊','🎯','🎵','🌙','☀️','🏋️','🛌','💈','🧘','🚗'];
+const CAT_COLORS = ['#10b981','#3b82f6','#f59e0b','#ef4444','#8b5cf6','#ec4899','#06b6d4','#f97316'];
+
+// ─── STATE ───────────────────────────────────────────────────
+let S = {
+  alarms:[], categories:[], page:'alarms', filterCat:'all',
+  notifPerm: (typeof Notification !== 'undefined' ? Notification.permission : 'denied'),
+  ringAlarm: null, installPrompt: null,
+};
+
+// Form state
+let F = {id:null, time:'07:00', label:'', cat:null, sound:'beep', days:[0,1,2,3,4,5,6], snooze:5};
+// Category form state
+let FC = {id:null, icon:'📌', color:'#8b5cf6'};
+
+// ─── STORAGE ─────────────────────────────────────────────────
+function loadData() {
+  S.alarms     = JSON.parse(localStorage.getItem('alku-alarms') || '[]');
+  S.categories = JSON.parse(localStorage.getItem('alku-cats')   || JSON.stringify(DEF_CATS));
+}
+function saveData() {
+  localStorage.setItem('alku-alarms', JSON.stringify(S.alarms));
+  localStorage.setItem('alku-cats',   JSON.stringify(S.categories));
+}
+
+// ─── UTILS ───────────────────────────────────────────────────
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2) }
+
+function fmt12(t) {
+  const [h,m] = t.split(':').map(Number);
+  return { h: String(h%12||12), m: String(m).padStart(2,'0'), ampm: h>=12?'PM':'AM' };
+}
+
+function getNextAlarmInfo() {
+  const now = new Date();
+  const cur = now.getHours()*60 + now.getMinutes();
+  const day = now.getDay();
+  let best=null, bestDiff=Infinity;
+
+  S.alarms.filter(a=>a.enabled).forEach(a=>{
+    const [ah,am] = a.time.split(':').map(Number);
+    const aMins = ah*60+am;
+    const repeatDays = a.days || [];
+
+    // Today later
+    if(aMins > cur) {
+      const inToday = repeatDays.length===0 || repeatDays.includes(day);
+      if(inToday){
+        const diff = aMins - cur;
+        if(diff < bestDiff){ bestDiff=diff; best=a; }
+      }
+    }
+    // Next matching day
+    if(repeatDays.length>0){
+      for(let i=1;i<=7;i++){
+        const d=(day+i)%7;
+        if(repeatDays.includes(d)){
+          const diff = i*24*60 + aMins - cur;
+          if(diff < bestDiff){ bestDiff=diff; best=a; }
+          break;
+        }
+      }
+    }
+  });
+
+  if(!best) return null;
+  const h=Math.floor(bestDiff/60), m=bestDiff%60;
+  const label = h===0 ? `${m} menit lagi`
+              : h<24  ? `${h} jam${m>0?' '+m+' mnt':''} lagi`
+              : `${Math.ceil(h/24)} hari lagi`;
+  return {alarm:best, label};
+}
+
+// ─── AUDIO ENGINE ────────────────────────────────────────────
+let ACtx=null, alarmLoop=null;
+
+function getACtx(){
+  if(!ACtx) ACtx=new(window.AudioContext||window.webkitAudioContext)();
+  return ACtx;
+}
+function beep(ctx,t,freq=880,dur=0.18,vol=0.35,type='square'){
+  const o=ctx.createOscillator(), g=ctx.createGain();
+  o.connect(g); g.connect(ctx.destination);
+  o.type=type; o.frequency.value=freq;
+  g.gain.setValueAtTime(0,t);
+  g.gain.linearRampToValueAtTime(vol,t+0.01);
+  g.gain.exponentialRampToValueAtTime(0.001,t+dur);
+  o.start(t); o.stop(t+dur+0.05);
+}
+
+const SOUNDS = {
+  beep:    (c,t)=>{ for(let i=0;i<3;i++) beep(c,t+i*0.28,880,0.18,0.4) },
+  gentle:  (c,t)=>{ const o=c.createOscillator(),g=c.createGain(); o.connect(g); g.connect(c.destination);
+                    o.type='sine'; o.frequency.setValueAtTime(440,t); o.frequency.linearRampToValueAtTime(660,t+0.6);
+                    g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(0.25,t+0.08);
+                    g.gain.exponentialRampToValueAtTime(0.001,t+0.9); o.start(t); o.stop(t+0.95); },
+  digital: (c,t)=>{ for(let i=0;i<8;i++) beep(c,t+i*0.09,1200+i*60,0.07,0.28,'sawtooth') },
+  urgent:  (c,t)=>{ for(let i=0;i<6;i++) beep(c,t+i*0.13,i%2?800:1100,0.1,0.45,'square') },
+};
+
+function startAlarmSound(type='beep'){
+  stopAlarmSound();
+  const ctx=getACtx();
+  if(ctx.state==='suspended') ctx.resume();
+  const play=()=>{ if(SOUNDS[type]) SOUNDS[type](ctx,ctx.currentTime); };
+  play();
+  alarmLoop=setInterval(play,1400);
+}
+function stopAlarmSound(){
+  if(alarmLoop){ clearInterval(alarmLoop); alarmLoop=null; }
+}
+function previewSound(type){
+  stopAlarmSound();
+  const ctx=getACtx();
+  if(ctx.state==='suspended') ctx.resume();
+  if(SOUNDS[type]) SOUNDS[type](ctx,ctx.currentTime);
+}
+
+// ─── ALARM ENGINE ────────────────────────────────────────────
+const fired = new Set();
+let engineTimer = null;
+
+function startEngine(){
+  engineTimer = setInterval(tickAlarms, 10000);
+  tickAlarms();
+}
+
+function tickAlarms(){
+  const now = new Date();
+  const ts  = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+  const key = `${ts}|${now.toDateString()}`;
+
+  S.alarms.forEach(a=>{
+    if(!a.enabled || a.time!==ts) return;
+    const fKey = `${a.id}|${key}`;
+    if(fired.has(fKey)) return;
+
+    const days = a.days||[];
+    if(days.length>0 && !days.includes(now.getDay())) return;
+
+    fired.add(fKey);
+    if(fired.size>200) fired.clear();
+
+    if(days.length===0){            // one-time alarm — disable after firing
+      a.enabled=false; saveData();
+    }
+    fireAlarm(a);
+  });
+}
+
+function fireAlarm(a){
+  S.ringAlarm=a;
+  startAlarmSound(a.sound||'beep');
+  if(navigator.vibrate) navigator.vibrate([600,200,600,200,600,200,600]);
+  if(document.hidden) showNotif(a);
+  render();
+}
+function dismissAlarm(){
+  stopAlarmSound();
+  if(navigator.vibrate) navigator.vibrate(0);
+  S.ringAlarm=null; render();
+}
+function snoozeAlarm(){
+  const a=S.ringAlarm, mins=a?.snooze||5;
+  stopAlarmSound();
+  if(navigator.vibrate) navigator.vibrate(0);
+  S.ringAlarm=null; render();
+  if(a) setTimeout(()=>fireAlarm(a), mins*60*1000);
+}
+
+// ─── SERVICE WORKER ──────────────────────────────────────────
+async function registerSW(){
+  if(!('serviceWorker' in navigator)) return;
+  try{
+    await navigator.serviceWorker.register('./sw.js');
+    navigator.serviceWorker.addEventListener('message', e=>{
+      if(e.data?.type==='ALARM_FIRED'){
+        const a=S.alarms.find(x=>x.id===e.data.alarmId);
+        if(a) fireAlarm(a);
+      }
+    });
+  }catch(e){ console.warn('SW:',e); }
+}
+
+function scheduleSW(){
+  const ctrl=navigator.serviceWorker?.controller;
+  if(!ctrl) return;
+  ctrl.postMessage({type:'CANCEL_ALL'});
+  const now=Date.now();
+  S.alarms.filter(a=>a.enabled).forEach(a=>{
+    const delay=msUntilAlarm(a);
+    if(delay!==null && delay>0 && delay<24*60*60*1000)
+      ctrl.postMessage({type:'SCHEDULE',alarm:a,delayMs:delay});
+  });
+}
+
+function msUntilAlarm(a){
+  const now=new Date();
+  const [ah,am]=a.time.split(':').map(Number);
+  const target=new Date(now); target.setHours(ah,am,0,0);
+  if(target>now){
+    const days=a.days||[];
+    if(days.length===0||days.includes(now.getDay())) return target-now;
+  }
+  if(a.days?.length>0){
+    for(let i=1;i<=7;i++){
+      if(a.days.includes((now.getDay()+i)%7)){
+        const d=new Date(now); d.setDate(d.getDate()+i); d.setHours(ah,am,0,0);
+        return d-now;
+      }
+    }
+  }
+  return null;
+}
+
+// ─── NOTIFICATIONS ───────────────────────────────────────────
+async function reqNotifPerm(){
+  const r=await Notification.requestPermission();
+  S.notifPerm=r; scheduleSW(); render();
+}
+function showNotif(a){
+  if(Notification.permission!=='granted') return;
+  const cat=S.categories.find(c=>c.id===a.category);
+  new Notification(`⏰ ${a.label}`,{
+    body: cat?`${cat.icon} ${cat.name}`:'Alarm berbunyi!',
+    icon:'./icon.svg', tag:a.id, renotify:true, requireInteraction:true,
+  });
+}
+
+// ─── REMINDER HELPERS ────────────────────────────────────────
+const REMINDER_PRESETS = [
+  { key:'ontime',  label:'Tepat Waktu', mins:0 },
+  { key:'5',       label:'5 mnt',       mins:5 },
+  { key:'10',      label:'10 mnt',      mins:10 },
+  { key:'15',      label:'15 mnt',      mins:15 },
+  { key:'30',      label:'30 mnt',      mins:30 },
+  { key:'60',      label:'1 jam',       mins:60 },
+  { key:'custom',  label:'Custom',      mins:0 },
+];
+
+function computeAlarmTime(eventTime, reminderKey, customTime) {
+  if(reminderKey==='ontime') return eventTime;
+  if(reminderKey==='custom') return customTime||eventTime;
+  const preset = REMINDER_PRESETS.find(p=>p.key===reminderKey);
+  if(!preset) return eventTime;
+  const [h,m] = eventTime.split(':').map(Number);
+  const total = ((h*60+m - preset.mins) % 1440 + 1440) % 1440;
+  return `${String(Math.floor(total/60)).padStart(2,'0')}:${String(total%60).padStart(2,'0')}`;
+}
+
+function reminderLabel(a) {
+  if(!a.reminderKey || a.reminderKey==='ontime') return 'Tepat waktu';
+  if(a.reminderKey==='custom') return `Custom · ${a.time}`;
+  const p = REMINDER_PRESETS.find(x=>x.key===a.reminderKey);
+  return p ? `${p.label} sebelum` : '';
+}
+
+// ─── PIXEL ART SVG ───────────────────────────────────────────
+function pixelClockSVG(size=64){
+  // 16x16 pixel grid, cell=6, total 96x96
+  const p=(x,y,w,h,c)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"/>`;
+  const A='#f59e0b', W='#f1f5f9', D='#0f172a', F='#d97706';
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 96 96" shape-rendering="crispEdges" style="image-rendering:pixelated">
+    ${p(0,0,96,96,D)}
+    ${p(18,6,12,6,A)}${p(66,6,12,6,A)}
+    ${p(12,12,24,6,A)}${p(60,12,24,6,A)}
+    ${p(24,18,48,6,A)}
+    ${p(18,24,60,6,A)}
+    ${p(12,30,18,6,A)}${p(30,30,36,6,W)}${p(66,30,18,6,A)}
+    ${p(12,36,12,30,A)}${p(72,36,12,30,A)}
+    ${p(24,36,48,6,W)}
+    ${p(24,42,18,6,W)}${p(42,42,6,6,D)}${p(48,42,24,6,W)}
+    ${p(24,48,18,6,W)}${p(42,48,12,6,D)}${p(54,48,18,6,W)}
+    ${p(24,54,18,6,W)}${p(42,54,24,6,D)}${p(66,54,6,6,W)}
+    ${p(24,60,48,6,W)}
+    ${p(12,66,18,6,A)}${p(30,66,36,6,W)}${p(66,66,18,6,A)}
+    ${p(18,72,60,6,A)}
+    ${p(24,78,48,6,A)}
+    ${p(18,84,12,6,F)}${p(66,84,12,6,F)}
+  </svg>`;
+}
+
+// ─── RENDER ──────────────────────────────────────────────────
+function $(id){ return document.getElementById(id) }
+function render(){
+  const app=$('app');
+  if(!app) return;
+
+  // ── Ring screen ──
+  if(S.ringAlarm){
+    const a=S.ringAlarm;
+    const eventTime = a.eventTime||a.time;
+    const t=fmt12(eventTime);
+    const cat=S.categories.find(c=>c.id===a.category);
+    const hasReminder = a.reminderKey && a.reminderKey!=='ontime';
+    app.innerHTML=`
+      <div class="ring-screen">
+        <div class="ring-ico">${pixelClockSVG(80)}</div>
+        ${hasReminder?`<div style="font-size:11px;color:var(--text2);font-family:'Press Start 2P','Courier New',monospace;margin-bottom:4px">PENGINGAT UNTUK</div>`:''}
+        <div>
+          <span class="ring-time">${t.h}:${t.m}</span>
+          <span class="ring-ampm" style="font-family:'Press Start 2P','Courier New',monospace;font-size:12px"> ${t.ampm}</span>
+        </div>
+        <div class="ring-label" style="font-family:'Press Start 2P','Courier New',monospace;font-size:11px;line-height:1.8">${a.label}</div>
+        ${cat?`<div class="ring-cat" style="background:${cat.color}18;color:${cat.color};font-family:'Press Start 2P','Courier New',monospace;font-size:9px">${cat.icon} ${cat.name}</div>`:''}
+        ${hasReminder?`<div style="font-size:11px;color:var(--accent);margin-top:8px">⏰ ${reminderLabel(a)}</div>`:''}
+        <button class="btn-snooze-ring" onclick="snoozeAlarm()">TUNDA ${a.snooze||5} MENIT</button>
+        <button class="btn-dismiss" onclick="dismissAlarm()">MATIKAN</button>
+      </div>`;
+    return;
+  }
+
+  const next=getNextAlarmInfo();
+
+  // ── Alarm page ──
+  let body='';
+  if(S.page==='alarms'){
+    const filtered=(S.filterCat==='all'?S.alarms:S.alarms.filter(a=>a.category===S.filterCat))
+      .slice().sort((a,b)=>a.time.localeCompare(b.time));
+
+    const permBanner = S.notifPerm==='default' ? `
+      <div class="banner banner-warn">
+        <span style="font-size:22px">🔔</span>
+        <p>Aktifkan notifikasi agar alarm bunyi saat layar mati</p>
+        <button class="banner-btn banner-btn-warn" onclick="reqNotifPerm()">Aktifkan</button>
+      </div>` : '';
+
+    const installBanner = S.installPrompt ? `
+      <div class="banner banner-info">
+        <span style="font-size:22px">📲</span>
+        <p>Install ke homescreen untuk alarm yang lebih andal</p>
+        <button class="banner-btn banner-btn-info" onclick="installPWA()">Install</button>
+      </div>` : '';
+
+    const nextBanner = next ? `
+      <div class="next-alarm">⏰
+        <span>Berikutnya: <strong>${next.alarm.eventTime||next.alarm.time} — ${next.label}</strong></span>
+      </div>` : '';
+
+    const filter=`
+      <div class="cat-filter">
+        <button class="cat-chip ${S.filterCat==='all'?'active':''}" onclick="setFilter('all')">Semua</button>
+        ${S.categories.map(c=>`
+          <button class="cat-chip ${S.filterCat===c.id?'active':''}" onclick="setFilter('${c.id}')">${c.icon} ${c.name}</button>`).join('')}
+      </div>`;
+
+    const cards = filtered.length===0 ? `
+      <div class="empty">
+        <div class="ico">${pixelClockSVG(80)}</div>
+        <h3>Belum ada alarm</h3>
+        <p>Tap + untuk tambah alarm</p>
+      </div>` : filtered.map(renderCard).join('');
+
+    body=`
+      <div class="hdr">
+        <h1>${pixelClockSVG(20)} Alarm<span>Ku</span></h1>
+        <button class="btn-plus" onclick="openAdd()">+</button>
+      </div>
+      <div class="scroll">${permBanner}${installBanner}${nextBanner}${filter}${cards}</div>`;
+
+  } else {
+    // ── Categories page ──
+    const items=S.categories.map(c=>{
+      const n=S.alarms.filter(a=>a.category===c.id).length;
+      return `
+        <div class="cat-item">
+          <div class="cat-dot" style="background:${c.color}22">${c.icon}</div>
+          <div class="cat-info">
+            <div class="cat-name">${c.name}</div>
+            <div class="cat-count">${n} alarm</div>
+          </div>
+          <div class="action-btns">
+            <button class="btn-icon" onclick="openEditCat('${c.id}')">✏️</button>
+            <button class="btn-icon del" onclick="delCat('${c.id}')">🗑️</button>
+          </div>
+        </div>`;
+    }).join('');
+
+    body=`
+      <div class="hdr">
+        <h1 class="pixel">Kateg<span>ori</span></h1>
+        <button class="btn-plus" onclick="openAddCat()">+</button>
+      </div>
+      <div class="scroll">${items}</div>`;
+  }
+
+  const nav=`
+    <div style="position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;
+      background:var(--bg);border-top:1px solid var(--surface2);padding:10px 20px 20px;display:flex;gap:10px;z-index:50">
+      <button class="nav-btn ${S.page==='alarms'?'active':''}" onclick="setPage('alarms')">⏰ Alarm</button>
+      <button class="nav-btn ${S.page==='categories'?'active':''}" onclick="setPage('categories')">🏷️ Kategori</button>
+    </div>`;
+
+  app.innerHTML=body+nav;
+}
+
+function renderCard(a){
+  const eventTime = a.eventTime||a.time;
+  const t = fmt12(eventTime);
+  const hasReminder = a.reminderKey && a.reminderKey!=='ontime';
+  const cat=S.categories.find(c=>c.id===a.category);
+  const dots=DAYS.map((_,i)=>{
+    const on=(a.days||[]).includes(i);
+    return `<div class="day-dot ${on?'on':''}">${DAYS[i][0]}</div>`;
+  }).join('');
+  return `
+    <div class="alarm-card ${a.enabled?'':'off'}">
+      <div class="alarm-left">
+        <div class="alarm-time">${t.h}:${t.m} <span class="alarm-ampm">${t.ampm}</span></div>
+        <div class="alarm-label">${a.label}</div>
+        <div class="alarm-meta">
+          ${cat?`<span class="alarm-cat-badge" style="background:${cat.color}18;color:${cat.color}">${cat.icon} ${cat.name}</span>`:''}
+          ${hasReminder?`<span style="font-size:11px;color:var(--accent);background:rgba(245,158,11,.08);padding:3px 8px;border-radius:12px">⏰ ${reminderLabel(a)}</span>`:''}
+        </div>
+        <div class="day-dots" style="margin-top:6px">${dots}</div>
+      </div>
+      <div class="alarm-right">
+        <button class="toggle ${a.enabled?'on':''}" onclick="toggleAlarm('${a.id}')"></button>
+        <div class="action-btns">
+          <button class="btn-icon" onclick="openEdit('${a.id}')">✏️</button>
+          <button class="btn-icon del" onclick="delAlarm('${a.id}')">🗑️</button>
+        </div>
+      </div>
+    </div>`;
+}
+
+// ─── SHEET ───────────────────────────────────────────────────
+function openSheet(html){
+  $('sheet').innerHTML=html;
+  $('sheet').classList.add('show');
+  $('overlay').classList.add('show');
+}
+function closeSheet(){
+  $('sheet').classList.remove('show');
+  $('overlay').classList.remove('show');
+}
+
+// ─── ALARM FORM ──────────────────────────────────────────────
+function openAdd(opts={}){
+  F={
+    id: opts.id||null,
+    eventTime: opts.eventTime||'07:00',
+    reminderKey: opts.reminderKey||'15',
+    customAlarmTime: opts.customAlarmTime||'',
+    label: opts.label||'',
+    cat: opts.cat||null,
+    sound: opts.sound||'beep',
+    days: opts.days?[...opts.days]:[0,1,2,3,4,5,6],
+    snooze: opts.snooze||5,
+  };
+  renderAlarmForm();
+}
+function openEdit(id){
+  const a=S.alarms.find(x=>x.id===id);
+  if(!a) return;
+  openAdd({
+    id:a.id, eventTime:a.eventTime||a.time, reminderKey:a.reminderKey||'ontime',
+    customAlarmTime:a.customAlarmTime||'', label:a.label, cat:a.category,
+    sound:a.sound, days:a.days, snooze:a.snooze||5,
+  });
+}
+
+function renderAlarmForm(){
+  const cats=S.categories.map(c=>`
+    <button class="chip ${F.cat===c.id?'sel':''}" id="fc-${c.id}" onclick="pickCat('${c.id}')">${c.icon} ${c.name}</button>`).join('');
+
+  const dchips=DAYS.map((d,i)=>`
+    <button class="dchip ${F.days.includes(i)?'sel':''}" id="fd-${i}" onclick="toggleDay(${i})">${d.slice(0,2)}</button>`).join('');
+
+  const soundOpts=[
+    ['beep','🔔','Bip Klasik'],['gentle','🎵','Lembut'],
+    ['digital','📱','Digital'],['urgent','🚨','Darurat'],
+  ].map(([s,ic,lb])=>`
+    <button class="sound-opt ${F.sound===s?'sel':''}" id="fs-${s}" onclick="pickSound('${s}')">
+      <span>${ic}</span><span>${lb}</span>
+      <span style="margin-left:auto;font-size:12px;color:var(--text2)">▶ Preview</span>
+    </button>`).join('');
+
+  const reminderChips = REMINDER_PRESETS.map(p=>`
+    <button class="rchip ${F.reminderKey===p.key?'sel':''}" id="rk-${p.key}"
+      onclick="pickReminder('${p.key}')">${p.label}</button>`).join('');
+
+  const alarmFireTime = computeAlarmTime(F.eventTime, F.reminderKey, F.customAlarmTime);
+  const isCustom = F.reminderKey==='custom';
+  const isOntime = F.reminderKey==='ontime';
+
+  openSheet(`
+    <div class="sheet-handle"></div>
+    <div class="sheet-title">${F.id?'Edit':'Tambah'} Aktivitas</div>
+
+    <div class="fg">
+      <label>Nama Aktivitas</label>
+      <input class="inp" type="text" id="fi-label" placeholder="Contoh: Sholat Subuh" maxlength="40"
+        value="${F.label}" oninput="F.label=this.value">
+    </div>
+
+    <div class="fg">
+      <label>Waktu Event</label>
+      <input class="event-time-display" type="time" id="fi-eventtime"
+        value="${F.eventTime}" oninput="F.eventTime=this.value;updateReminderPreview()">
+      <div style="font-size:11px;color:var(--text2);margin-top:6px;text-align:center">
+        Waktu masuk / mulai aktivitas
+      </div>
+    </div>
+
+    <div class="fg">
+      <label>Ingatkan Saya</label>
+      <div class="reminder-section">
+        <div class="reminder-opts">${reminderChips}</div>
+        ${isCustom?`
+          <div class="fg" style="margin-bottom:10px">
+            <label>Alarm Berbunyi Pukul</label>
+            <input class="inp inp-time" type="time" id="fi-customtime"
+              value="${F.customAlarmTime||F.eventTime}"
+              oninput="F.customAlarmTime=this.value;updateReminderPreview()">
+          </div>`:''
+        }
+        <div class="reminder-preview" id="reminder-preview">
+          <span style="font-size:20px">${isOntime?'🔔':'⏰'}</span>
+          <div>
+            <div class="rp-label">${isOntime?'Alarm tepat saat event':'Alarm akan berbunyi'}</div>
+            <div class="rp-time">${isOntime?alarmFireTime:alarmFireTime} WIB</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="fg">
+      <label>Kategori</label>
+      <div class="chips">${cats}</div>
+    </div>
+    <div class="fg">
+      <label>Ulangi</label>
+      <div class="day-chips">${dchips}</div>
+      <div class="day-presets">
+        <button class="chip" style="font-size:11px;padding:6px 12px" onclick="setAllDays(true)">Setiap Hari</button>
+        <button class="chip" style="font-size:11px;padding:6px 12px" onclick="setWeekdays()">Sen–Jum</button>
+        <button class="chip" style="font-size:11px;padding:6px 12px" onclick="setAllDays(false)">Hapus</button>
+      </div>
+    </div>
+    <div class="fg">
+      <label>Suara</label>
+      <div style="display:flex;flex-direction:column;gap:8px">${soundOpts}</div>
+    </div>
+    <div class="fg">
+      <label>Durasi Tunda (menit)</label>
+      <input class="inp" type="number" min="1" max="60" value="${F.snooze}" oninput="F.snooze=+this.value">
+    </div>
+    <button class="btn-save" onclick="saveAlarm()">💾 Simpan Aktivitas</button>
+  `);
+}
+
+function pickReminder(key){
+  F.reminderKey=key;
+  // Re-render form if toggling custom (needs custom time input)
+  if(key==='custom' || F.reminderKey==='custom') { renderAlarmForm(); return; }
+  document.querySelectorAll('[id^="rk-"]').forEach(e=>e.classList.remove('sel'));
+  $(`rk-${key}`)?.classList.add('sel');
+  updateReminderPreview();
+}
+
+function updateReminderPreview(){
+  const eventTime = $('fi-eventtime')?.value || F.eventTime;
+  const customTime = $('fi-customtime')?.value || F.customAlarmTime;
+  F.eventTime = eventTime;
+  F.customAlarmTime = customTime;
+  const fireTime = computeAlarmTime(eventTime, F.reminderKey, customTime);
+  const isOntime = F.reminderKey==='ontime';
+  const preview = $('reminder-preview');
+  if(preview) preview.innerHTML=`
+    <span style="font-size:20px">${isOntime?'🔔':'⏰'}</span>
+    <div>
+      <div class="rp-label">${isOntime?'Alarm tepat saat event':'Alarm akan berbunyi'}</div>
+      <div class="rp-time">${fireTime} WIB</div>
+    </div>`;
+}
+
+function pickCat(id){
+  F.cat=id;
+  document.querySelectorAll('[id^="fc-"]').forEach(e=>e.classList.remove('sel'));
+  $(`fc-${id}`)?.classList.add('sel');
+}
+function toggleDay(i){
+  const idx=F.days.indexOf(i);
+  if(idx>=0) F.days.splice(idx,1); else { F.days.push(i); F.days.sort(); }
+  $(`fd-${i}`)?.classList.toggle('sel', F.days.includes(i));
+}
+function setAllDays(all){
+  F.days=all?[0,1,2,3,4,5,6]:[];
+  DAYS.forEach((_,i)=>$(`fd-${i}`)?.classList.toggle('sel',all));
+}
+function setWeekdays(){
+  F.days=[1,2,3,4,5];
+  DAYS.forEach((_,i)=>$(`fd-${i}`)?.classList.toggle('sel',i>=1&&i<=5));
+}
+function pickSound(s){
+  F.sound=s;
+  document.querySelectorAll('[id^="fs-"]').forEach(e=>e.classList.remove('sel'));
+  $(`fs-${s}`)?.classList.add('sel');
+  previewSound(s);
+}
+
+function saveAlarm(){
+  const eventTime=$('fi-eventtime')?.value||F.eventTime;
+  const customTime=$('fi-customtime')?.value||F.customAlarmTime;
+  const label=($('fi-label')?.value||F.label).trim()||'Aktivitas';
+  if(!eventTime) return alert('Pilih waktu event');
+  const time = computeAlarmTime(eventTime, F.reminderKey, customTime);
+
+  const alarm={
+    id:F.id||uid(), time, eventTime, reminderKey:F.reminderKey,
+    customAlarmTime:customTime, label, category:F.cat,
+    days:[...F.days], sound:F.sound, snooze:F.snooze||5,
+    enabled:true,
+  };
+  if(F.id){
+    const idx=S.alarms.findIndex(a=>a.id===F.id);
+    if(idx>=0){ alarm.enabled=S.alarms[idx].enabled; S.alarms[idx]=alarm; }
+  } else {
+    S.alarms.push(alarm);
+  }
+  saveData(); closeSheet(); scheduleSW(); render();
+}
+
+function toggleAlarm(id){
+  const a=S.alarms.find(x=>x.id===id);
+  if(a){ a.enabled=!a.enabled; saveData(); scheduleSW(); render(); }
+}
+function delAlarm(id){
+  if(!confirm('Hapus alarm ini?')) return;
+  S.alarms=S.alarms.filter(a=>a.id!==id);
+  saveData(); scheduleSW(); render();
+}
+
+// ─── CATEGORY FORM ───────────────────────────────────────────
+function openAddCat(){
+  FC={id:null, icon:'📌', color:'#8b5cf6'};
+  renderCatForm();
+}
+function openEditCat(id){
+  const c=S.categories.find(x=>x.id===id);
+  if(!c) return;
+  FC={id:c.id, icon:c.icon, color:c.color};
+  renderCatForm(c.name);
+}
+function renderCatForm(name=''){
+  const icons=CAT_ICONS.map(ic=>`
+    <button class="chip ${ic===FC.icon?'sel':''}" id="fci-${ic}" style="font-size:20px;padding:6px 10px"
+      onclick="pickCatIcon('${ic}')">${ic}</button>`).join('');
+  const colors=CAT_COLORS.map(c=>`
+    <div class="swatch ${c===FC.color?'sel':''}" id="fcc-${c.replace('#','')}"
+      style="background:${c}" onclick="pickCatColor('${c}')"></div>`).join('');
+
+  openSheet(`
+    <div class="sheet-handle"></div>
+    <div class="sheet-title">${FC.id?'Edit':'Tambah'} Kategori</div>
+    <div class="fg">
+      <label>Nama</label>
+      <input class="inp" type="text" id="fci-name" placeholder="Contoh: Ibadah" maxlength="20" value="${name}">
+    </div>
+    <div class="fg">
+      <label>Ikon</label>
+      <div class="chips">${icons}</div>
+    </div>
+    <div class="fg">
+      <label>Warna</label>
+      <div class="color-swatches">${colors}</div>
+    </div>
+    <button class="btn-save" onclick="saveCat()">💾 Simpan Kategori</button>
+  `);
+}
+function pickCatIcon(ic){
+  FC.icon=ic;
+  document.querySelectorAll('[id^="fci-"]').forEach(e=>e.classList.remove('sel'));
+  $(`fci-${ic}`)?.classList.add('sel');
+}
+function pickCatColor(c){
+  FC.color=c;
+  document.querySelectorAll('.swatch').forEach(e=>e.classList.remove('sel'));
+  $(`fcc-${c.replace('#','')}`)?.classList.add('sel');
+}
+function saveCat(){
+  const name=($('fci-name')?.value||'').trim();
+  if(!name) return alert('Isi nama kategori');
+  if(FC.id){
+    const c=S.categories.find(x=>x.id===FC.id);
+    if(c){ c.name=name; c.icon=FC.icon; c.color=FC.color; }
+  } else {
+    S.categories.push({id:uid(),name,icon:FC.icon,color:FC.color});
+  }
+  saveData(); closeSheet(); render();
+}
+function delCat(id){
+  const n=S.alarms.filter(a=>a.category===id).length;
+  if(!confirm(n>0?`Kategori ini digunakan ${n} alarm. Hapus?`:'Hapus kategori ini?')) return;
+  S.categories=S.categories.filter(c=>c.id!==id);
+  saveData(); render();
+}
+
+// ─── NAV ─────────────────────────────────────────────────────
+function setPage(p){ S.page=p; render(); }
+function setFilter(c){ S.filterCat=c; render(); }
+
+// ─── PWA ─────────────────────────────────────────────────────
+function installPWA(){
+  if(!S.installPrompt) return;
+  S.installPrompt.prompt();
+  S.installPrompt.userChoice.then(()=>{ S.installPrompt=null; render(); });
+}
+window.addEventListener('beforeinstallprompt', e=>{
+  e.preventDefault(); S.installPrompt=e; render();
+});
+
+// ─── INIT ────────────────────────────────────────────────────
+loadData();
+registerSW();
+startEngine();
+render();
+
+document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) scheduleSW(); });
+</script>
+</body>
+</html>
