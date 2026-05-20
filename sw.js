@@ -1,4 +1,4 @@
-const CACHE = 'alarmku-v1';
+const CACHE = 'jadwalin-v1';
 const FILES = ['./', './index.html', './manifest.json', './icon.svg'];
 const timers = new Map();
 

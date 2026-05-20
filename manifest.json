@@ -1,7 +1,7 @@
 {
-  "name": "AlarmKu",
-  "short_name": "AlarmKu",
-  "description": "Aplikasi alarm multi aktivitas untuk Android",
+  "name": "Jadwal.in",
+  "short_name": "Jadwal.in",
+  "description": "Jadwal.in - pengingat aktivitas harian untuk Android",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#0f172a",
